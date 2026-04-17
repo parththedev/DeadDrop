@@ -1,0 +1,16 @@
+[project]
+name = "deaddrop"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.18.4",
+    "apscheduler>=3.11.2",
+    "cryptography>=46.0.7",
+    "dramatiq[redis]>=2.1.0",
+    "fastapi[standard]>=0.135.3",
+    "psycopg[binary]>=3.3.3",
+    "redis>=7.4.0",
+    "sqlalchemy>=2.0.49",
+]
