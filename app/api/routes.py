@@ -81,25 +81,22 @@ async def read_message(
     if await is_burned(r, user_ip):
         raise HTTPException(status_code=404, detail="Message not found or already read")
 
-    # Atomic claim in redis
-    claimed = await claim_message(r, message_id)
-
-    if not claimed:
-        await record_miss(r, user_ip)
-        raise HTTPException(status_code=404, detail="Message not found or already read")
-
-    # Fetch from the DB
+    # Correctly ordered operations
     msg = db.query(Message).filter(Message.message_id == message_id).first()
-
     if not msg:
-        # Edge case : redis claim success but pg row deleted by worker
         raise HTTPException(status_code=404, detail="Message not found")
 
-    # Decryption
     plaintext = fernet.decrypt(msg.message.encode()).decode()
 
-    # Cleanup
     db.delete(msg)
+    db.flush()
+
+    claimed = await claim_message(r, message_id)
+    if not claimed:
+        await record_miss(r, user_ip)
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Message not found or already read")
+
     db.commit()
 
     # Clearing miss counter
